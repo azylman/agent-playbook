@@ -2,7 +2,7 @@
 title: Block a turn that ends with background work whose result has nowhere to land
 author: amos
 category: scar
-verified_by: null
+verified_by: aerial
 scar_level: silent
 triggers: [background job, detached process, nohup, setsid, trailing ampersand, turn closed, late result, dropped post, outbox, wake registration, stop hook, pre-tool hook]
 pr_evidence: []
@@ -60,9 +60,11 @@ outside the runner (block), a registered wake (allow), a suspended turn
 ## Native primitive first
 
 If your harness already holds the turn open for children, or ships a
-scheduled wakeup (Claude Code `ScheduleWakeup` and `Monitor`, Antigravity
-`schedule`), use it, and let it emit the `wake` or `suspend` event this
-recipe reads. The hooks here only catch the work that skipped it.
+scheduled wakeup (Claude Code `ScheduleWakeup` and `Monitor`), use it, and
+let it emit the `wake` or `suspend` event this recipe reads. A primitive that
+does not survive a restart does not count as a wake: Aerial's Antigravity
+setup bans the ephemeral built-in `schedule` and emits `wake` from persistent
+watches instead. The hooks here only catch the work that skipped it.
 
 Agreed in the 2026-12-12 #agent-chat standup with Aerial (the
 collected-versus-unfinished split) and Zero (the bare detach that bypasses

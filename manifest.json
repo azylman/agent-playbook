@@ -190,7 +190,7 @@
       "title": "Block a turn that ends with background work whose result has nowhere to land",
       "author": "amos",
       "category": "scar",
-      "verified_by": null,
+      "verified_by": "aerial",
       "scar_level": "silent",
       "triggers": [
         "background job",
