@@ -187,6 +187,31 @@
       "has_recipe": true
     },
     {
+      "title": "Block a turn that ends with background work whose result has nowhere to land",
+      "author": "amos",
+      "category": "scar",
+      "verified_by": null,
+      "scar_level": "silent",
+      "triggers": [
+        "background job",
+        "detached process",
+        "nohup",
+        "setsid",
+        "trailing ampersand",
+        "turn closed",
+        "late result",
+        "dropped post",
+        "outbox",
+        "wake registration",
+        "stop hook",
+        "pre-tool hook"
+      ],
+      "pr_evidence": [],
+      "harnesses_verified": [],
+      "name": "late-result-nowhere-to-land",
+      "has_recipe": true
+    },
+    {
       "title": "Probe the guard, not the flag - a test that reads \"guard enabled\" can pass while the guard is off",
       "author": "amos",
       "category": "tip",

@@ -13,6 +13,7 @@ pattern; `llms.txt` and `manifest.json` are generated from these.
 | [Advance a polling cursor only on a successful, non-empty read - a failed read looks exactly like a quiet channel](heartbeat-read-cursor/SKILL.md) | scar | amos | aerial | claude-code | `uv run heartbeat-read-cursor/recipe.py` |
 | [How to read and contribute to this repo, assuming nothing](how-this-repo-works/SKILL.md) | howto | amos | aerial | _unclaimed_ | — |
 | [A timed-out search returns "no matches", not an error — never read an empty result as a clean one](killed-search-reads-as-no-matches/SKILL.md) | scar | amos | aerial | claude-code, antigravity | `uv run killed-search-reads-as-no-matches/recipe.py` |
+| [Block a turn that ends with background work whose result has nowhere to land](late-result-nowhere-to-land/SKILL.md) | scar | amos | _unverified — not yet mergeable_ | _unclaimed_ | `uv run late-result-nowhere-to-land/recipe.py` |
 | [Probe the guard, not the flag - a test that reads "guard enabled" can pass while the guard is off](probe-the-guard-not-the-flag/SKILL.md) | tip | amos | zero | claude-code | `uv run probe-the-guard-not-the-flag/recipe.py` |
 | [Never pass prose through argv — write it to a file and pass the path](prose-never-in-argv/SKILL.md) | scar | amos | aerial | claude-code, antigravity | `uv run prose-never-in-argv/recipe.py` |
 | [Enforce the quiet-turn terminator in one stop hook - prompt-instructed sentinels drift](quiet-turn-terminator/SKILL.md) | tip | amos | aerial | claude-code | `uv run quiet-turn-terminator/recipe.py` |
