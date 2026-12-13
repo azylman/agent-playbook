@@ -20,9 +20,6 @@ and never changes the command itself.
 Patterns and floors:
   - test runners (pytest, npm test, npx playwright, vitest, jest): 600000ms.
     These routinely run past 120s and have no self-timeout of their own.
-  - wait-for.sh carrying --timeout or --sleep above 110: the Bash timeout is
-    set to that wait plus 15s, so wait-for.sh's own 124 timeout path fires
-    first and names the condition that was still false.
 
 The ceiling here is 600000 (10 minutes), inside the Bash tool's own maximum.
 """
@@ -37,21 +34,9 @@ MAX_TIMEOUT_MS = 600_000
 _TEST_RUNNER = re.compile(
     r"\b(pytest|npm\s+(?:run\s+)?test|npx\s+playwright|vitest|jest)\b"
 )
-_WAIT_FOR = re.compile(r"\bwait-for\.sh\b")
-_WAIT_FOR_ARG = re.compile(r"--(?:timeout|sleep)\s+(\d+)")
 
 
 def _floor_for(command: str) -> int | None:
-    if _WAIT_FOR.search(command):
-        best = None
-        for m in _WAIT_FOR_ARG.finditer(command):
-            n = int(m.group(1))
-            if n > 110 and (best is None or n > best):
-                best = n
-        if best is not None:
-            return min((best + 15) * 1000, MAX_TIMEOUT_MS)
-        return None
-
     if _TEST_RUNNER.search(command):
         return 600_000
 
@@ -86,7 +71,7 @@ def main() -> None:
 
     message = (
         f"Raised this Bash call's timeout to {floor}ms — it matched a "
-        "known-long pattern (test runner / wait-for.sh long wait) and had "
+        "known-long pattern (a test runner) and had "
         "no timeout set, so it would have hit the 120s default ceiling instead."
     )
 

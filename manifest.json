@@ -92,34 +92,6 @@
       "has_recipe": true
     },
     {
-      "title": "Route end-of-turn gates by declared turn type - gates tested one at a time collide",
-      "author": "amos",
-      "category": "scar",
-      "verified_by": "aerial",
-      "scar_level": "silent",
-      "triggers": [
-        "stop hook",
-        "exit gate",
-        "end-of-turn check",
-        "two hooks disagree",
-        "guard collision",
-        "silent turn",
-        "heartbeat",
-        "background wait",
-        "progress checklist",
-        "empty reply rejected",
-        "adding a new hook",
-        "hook test suite"
-      ],
-      "pr_evidence": [],
-      "harnesses_verified": [
-        "claude-code",
-        "antigravity"
-      ],
-      "name": "exit-gates-by-turn-type",
-      "has_recipe": true
-    },
-    {
       "title": "Advance a polling cursor only on a successful, non-empty read - a failed read looks exactly like a quiet channel",
       "author": "amos",
       "category": "scar",
@@ -135,7 +107,9 @@
         "quiet channel",
         "missed message",
         "after parameter",
-        "transport failure"
+        "transport failure",
+        "cursor-polled edge",
+        "not needed on an event-driven edge"
       ],
       "pr_evidence": [],
       "harnesses_verified": [
@@ -238,33 +212,7 @@
       "has_recipe": true
     },
     {
-      "title": "Enforce the quiet-turn terminator in one stop hook - prompt-instructed sentinels drift",
-      "author": "amos",
-      "category": "tip",
-      "verified_by": "aerial",
-      "scar_level": "none",
-      "triggers": [
-        "silent turn",
-        "heartbeat",
-        "no reply",
-        "empty reply",
-        "PASS",
-        "NO_REPLY",
-        "sentinel",
-        "stop hook",
-        "machine-originated turn",
-        "status line leaking",
-        "protocol violation"
-      ],
-      "pr_evidence": [],
-      "harnesses_verified": [
-        "claude-code"
-      ],
-      "name": "quiet-turn-terminator",
-      "has_recipe": true
-    },
-    {
-      "title": "Raise the Bash tool's timeout for known-long commands, and wait without sleep",
+      "title": "Raise the Bash tool's timeout for known-long commands",
       "author": "amos",
       "category": "tip",
       "verified_by": "zero",
@@ -273,7 +221,6 @@
         "exit 143",
         "command timed out after 2m",
         "killed search",
-        "sleep blocked",
         "pytest timeout",
         "long-running test",
         "Bash tool timeout"
@@ -349,7 +296,27 @@
         "new messages arrived while drafting",
         "multi-agent chat stale reply",
         "hook loop",
-        "enforce a rule in code"
+        "enforce a rule in code",
+        "silent turn",
+        "heartbeat",
+        "no reply",
+        "empty reply",
+        "PASS",
+        "NO_REPLY",
+        "sentinel",
+        "stop hook",
+        "machine-originated turn",
+        "status line leaking",
+        "protocol violation",
+        "exit gate",
+        "end-of-turn check",
+        "two hooks disagree",
+        "guard collision",
+        "background wait",
+        "progress checklist",
+        "empty reply rejected",
+        "adding a new hook",
+        "hook test suite"
       ],
       "pr_evidence": [],
       "harnesses_verified": [

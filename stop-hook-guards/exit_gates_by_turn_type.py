@@ -4,8 +4,8 @@
 # ///
 """Exit gates that compose: route by declared turn type, test as a matrix.
 
-    uv run exit-gates-by-turn-type/recipe.py
-    python3 exit-gates-by-turn-type/recipe.py
+    uv run stop-hook-guards/exit_gates_by_turn_type.py
+    python3 stop-hook-guards/exit_gates_by_turn_type.py
 
 Part 1 is the failing case. Three end-of-turn gates, each correct on its
 own, all inspect every finished turn. The matrix test runs each turn type's

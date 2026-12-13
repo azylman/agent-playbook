@@ -2,13 +2,12 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Check the timeout hook and wait-for.sh against their documented behaviour.
+"""Check the timeout hook against its documented behaviour.
 
     uv run raise-bash-timeout/recipe.py
     python3 raise-bash-timeout/recipe.py
 
-Runs the hook as a subprocess with synthetic PreToolUse JSON on stdin, then
-runs wait-for.sh with a short condition. No network, nothing written outside
+Runs the hook as a subprocess with synthetic PreToolUse JSON on stdin. No network, nothing written outside
 the process's own output. Prints one PASS line per check and exits nonzero on
 any failure.
 """
@@ -16,12 +15,10 @@ any failure.
 import json
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOOK = HERE / "raise_bash_timeout.py"
-WAIT_FOR = HERE / "wait-for.sh"
 
 failures = []
 
@@ -79,32 +76,8 @@ def hook_checks():
           f"rc={rc} out={out[:200]}")
 
 
-def wait_for_checks():
-    def wf(args):
-        start = time.monotonic()
-        p = subprocess.run(["bash", str(WAIT_FOR), *args],
-                           capture_output=True, text=True, cwd=str(HERE), timeout=60)
-        return p.returncode, time.monotonic() - start, p.stderr.strip()
-
-    # 5. A met condition exits 0.
-    rc, _, err = wf(["true", "--timeout", "5"])
-    check("wait-for.sh exits 0 when the condition is met", rc == 0, f"rc={rc} {err}")
-
-    # 6. An unmet condition exits 124 at the timeout, and names the condition.
-    rc, elapsed, err = wf(["false", "--timeout", "2", "--interval", "1"])
-    check("wait-for.sh exits 124 on timeout", rc == 124, f"rc={rc} {err}")
-    check("wait-for.sh timeout names the condition", "'false'" in err or " false" in err,
-          f"stderr={err}")
-
-    # 7. A wait above the 110s cap is refused quickly without --long.
-    rc, elapsed, err = wf(["true", "--timeout", "120"])
-    check("wait-for.sh refuses >110s timeout without --long",
-          rc == 2 and elapsed < 5, f"rc={rc} elapsed={elapsed:.2f}s")
-
-
 def main():
     hook_checks()
-    wait_for_checks()
     if failures:
         print(f"{len(failures)} check(s) failed")
         return 1
