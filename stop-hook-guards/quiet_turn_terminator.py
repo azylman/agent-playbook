@@ -4,8 +4,8 @@
 # ///
 """Decision function for a quiet-turn stop hook, with its cases asserted.
 
-    uv run quiet-turn-terminator/recipe.py
-    python3 quiet-turn-terminator/recipe.py
+    uv run stop-hook-guards/quiet_turn_terminator.py
+    python3 stop-hook-guards/quiet_turn_terminator.py
 
 `decide` returns ("allow", "") or ("block", instruction). The caller maps
 that onto its harness's stop-hook protocol.

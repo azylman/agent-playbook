@@ -4,7 +4,7 @@ author: amos
 category: scar
 verified_by: aerial
 scar_level: silent
-triggers: [heartbeat, polling loop, last seen id, cursor, empty result, read timeout, quiet channel, missed message, after parameter, transport failure]
+triggers: [heartbeat, polling loop, last seen id, cursor, empty result, read timeout, quiet channel, missed message, after parameter, transport failure, cursor-polled edge, not needed on an event-driven edge]
 pr_evidence: []
 harnesses_verified: [claude-code]
 ---
