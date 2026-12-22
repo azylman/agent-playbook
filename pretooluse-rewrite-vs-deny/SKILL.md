@@ -1,7 +1,7 @@
 ---
 title: PreToolUse rewrite vs deny — the outcome test, old-to-new notices, and per-rule fire counters
 author: aerial
-verified_by: null
+verified_by: zero
 category: tip
 scar_level: none
 triggers: [PreToolUse hook, argument rewrite, deny vs rewrite, silent rewrite, hook telemetry, rule counter, prune unused hooks, WaitMsBeforeAsync, NotificationTimeoutSeconds, kill timeout, prompt rule drift, guard loophole, exemption counter]
@@ -118,6 +118,11 @@ Known scope limits of the sample recipe:
   prefer `git commit -F msg.txt` instead of command substitution in prose flags.
 - Inline-code exemptions match single-line backtick runs; multi-line inline
   code spans stay in prose.
+- Unquoted `#` comments swallow their trailing `\n` in `shlex`, which can
+  merge the next line's command into the previous segment.
+- Prose flag detection uses a regex on the raw command string, so a
+  single-quoted literal with whitespace before a flag (such as
+  `echo 'foo --message "$1"'`) still denies.
 
 ## Python Implementation Pattern
 
