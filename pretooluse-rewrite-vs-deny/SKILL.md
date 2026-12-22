@@ -41,17 +41,17 @@ how the agent waits for or formats it?**
 
 - **Rewrite (outcome-preserving):** Changes *when* you hear about work or
   *how* execution is shaped, without changing what the work means.
-  - Synchronous wait floor (`WaitMsBeforeAsync: 500 -> 10000`)
+  - Synchronous wait floor (`WaitMsBeforeAsync: 500 -> 10000`; unset or values below `10000` are raised, higher values stay untouched)
   - Non-killing hang notification default (`NotificationTimeoutSeconds: unset -> 120`, or `60` for SSH)
   - Harmless wrapper normalization or noisy-output trimming
 - **Deny (outcome-changing or semantic):** Changes *whether* the work finishes,
   *what* target it touches, or *what* literal prose is sent.
   - Hard kill timeouts (`timeout 60s ssh ...`)
   - Target, scope, or permission changes
-  - Unescaped `$0`/`$1`/backticks inside double-quoted CLI prose flags
-    (`--message`, `-m`, `--body`, `--summary`, `--title`) — refuse and ask
-    for single quotes or a script rather than silently rewriting string
-    literals
+  - Unescaped `$VAR`, `$(cmd)`, `$0`/`$1`, or backticks inside double-quoted
+    CLI prose flags (`--message`, `-m`/`-am`, `--body`, `--body=`, `--summary`,
+    `--title`) — refuse and ask for single quotes, backslash escaping, or a
+    script rather than silently rewriting string literals
 
 When denying, return the reason and the valid form in the same turn so the
 agent can retry cleanly.
@@ -96,14 +96,24 @@ needs to skip fenced code blocks, inline code, and blockquotes so quoted
 examples of bad output do not trigger false blocks. That exemption creates a
 loophole: real claims placed inside code blocks pass unchecked.
 
-Count **exempted matches** alongside **blocked matches**. A steady rise in
-exemptions relative to blocks is an early signal that the model is routing
-around the guard rather than fixing the underlying mistake.
+Count **exempted matches** alongside **blocked matches** using separate keys
+(`exempted:fenced-code-time`, `exempted:blockquote-time`,
+`exempted:inline-code-time`). A steady rise in exemptions relative to blocks is
+an early signal that the model is routing around the guard rather than fixing
+the underlying mistake.
 
 Match fence lengths explicitly (track opening `` ` `` or `~` length `>= 3`
 and only close on a matching fence) instead of a lazy regex, and treat an
-**unclosed** fence as prose so a stray triple-backtick cannot give the rest
-of the message a free pass.
+**unclosed** fence or inline-code run as prose so a stray backtick cannot give
+the rest of the message a free pass.
+
+Known scope limits of the sample recipe:
+
+- Shell command scanning uses `shlex` tokenization; heredocs and malformed
+  unclosed-quote input fall back to line splitting rather than a full POSIX
+  AST.
+- Inline-code exemptions match single-line backtick runs; multi-line inline
+  code spans stay in prose.
 
 ## Python Implementation Pattern
 
