@@ -65,9 +65,60 @@ def _rewrite(
     notices.append(f"{key}: {old_value} -> {new_value} (rule: {rule_id})")
 
 
+def _strip_shell_comments(cmd: str) -> str:
+    """Strip unquoted shell `#` comments while preserving trailing newlines."""
+    out: list[str] = []
+    in_single = False
+    in_double = False
+    i = 0
+    n = len(cmd)
+    while i < n:
+        ch = cmd[i]
+        if in_single:
+            out.append(ch)
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(cmd[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+        if ch == "\\" and i + 1 < n:
+            out.append(ch)
+            out.append(cmd[i + 1])
+            i += 2
+            continue
+        if ch == "'":
+            in_single = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == '"':
+            in_double = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "#" and (i == 0 or cmd[i - 1] in " \t\r\n;&|()"):
+            while i < n and cmd[i] != "\n":
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _split_command_segments(cmd: str) -> list[list[str]]:
     """Tokenize a shell command into segments while respecting quotes."""
-    lexer = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()\n")
+    cleaned = _strip_shell_comments(cmd)
+    lexer = shlex.shlex(cleaned, posix=True, punctuation_chars=";&|()\n")
+    lexer.commenters = ""
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     try:
@@ -353,10 +404,27 @@ def main() -> None:
         "echo ok\n\ntimeout 60 ssh h x",
         "(cd x);timeout 60 ssh h x",
         "cd x &&\ntimeout 60 ssh h x",
+        "echo a # comment\ntimeout 60 ssh h x",
     ]
     for cmd in kill_commands:
         r_kill = evaluate_command({"CommandLine": cmd}, counters)
         assert r_kill.decision == "deny", f"expected deny for {cmd!r}"
+
+    # SSH after an unquoted comment still gets the 60 s notify timeout.
+    r_ssh_after_comment = evaluate_command(
+        {"CommandLine": "echo a # c\nssh h x", "WaitMsBeforeAsync": 10_000},
+        counters,
+    )
+    assert r_ssh_after_comment.decision == "allow"
+    assert r_ssh_after_comment.updated_args["NotificationTimeoutSeconds"] == 60
+    assert "NotificationTimeoutSeconds: unset -> 60 (rule: ssh-notify-timeout)" in r_ssh_after_comment.notices
+
+    # Commented-out `timeout` text is not a command invocation.
+    r_commented_timeout = evaluate_command(
+        {"CommandLine": "echo ok # ; timeout 60 ssh h x", "WaitMsBeforeAsync": 10_000, "NotificationTimeoutSeconds": 120},
+        counters,
+    )
+    assert r_commented_timeout.decision == "allow"
 
     # Quoted `timeout` text is not a command invocation.
     r_quoted_timeout = evaluate_command(
@@ -416,7 +484,7 @@ def main() -> None:
         "exempted:fenced-code-time": 2,
         "exempted:inline-code-time": 1,
         "rewrite:async-wait": 1,
-        "rewrite:ssh-notify-timeout": 1,
+        "rewrite:ssh-notify-timeout": 2,
     }
     assert counters == expected_counters, f"unexpected counters: {counters!r} != {expected_counters!r}"
 
