@@ -100,6 +100,11 @@ Count **exempted matches** alongside **blocked matches**. A steady rise in
 exemptions relative to blocks is an early signal that the model is routing
 around the guard rather than fixing the underlying mistake.
 
+Match fence lengths explicitly (track opening `` ` `` or `~` length `>= 3`
+and only close on a matching fence) instead of a lazy regex, and treat an
+**unclosed** fence as prose so a stray triple-backtick cannot give the rest
+of the message a free pass.
+
 ## Python Implementation Pattern
 
 ```python

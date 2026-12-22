@@ -24,7 +24,7 @@ HARD_TIMEOUT_RE = re.compile(r"(?:^|[;&|]\s*)timeout\s+\d+[smh]?\s+")
 DOUBLE_QUOTED_PROSE_DOLLAR_RE = re.compile(
     r'(?:--message|-m|--body|--summary|--title)\s+"[^"]*(?:\$[0-9@*#?]|`[^`]+`)[^"]*"'
 )
-FENCED_BLOCK_RE = re.compile(r"```.*?```", re.S)
+FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 CLOCK_TIME_RE = re.compile(r"\b\d{1,2}:\d{2}\s*(?:AM|PM|UTC|PST|PDT)\b")
 
 
@@ -95,13 +95,49 @@ def evaluate_command(tool_args: dict, counters: dict[str, int]) -> GuardResult:
     return GuardResult(decision="allow", updated_args=args, notices=notices)
 
 
+def _split_fenced_and_prose(text: str) -> tuple[list[str], list[str]]:
+    """Split text using matched fence lengths; unclosed fences stay in prose."""
+    prose_lines: list[str] = []
+    exempt_lines: list[str] = []
+    fence_char = ""
+    fence_len = 0
+    pending: list[str] = []
+
+    for line in text.splitlines(keepends=True):
+        if not fence_char:
+            match = FENCE_OPEN_RE.match(line)
+            if match:
+                marker = match.group(1)
+                fence_char, fence_len = marker[0], len(marker)
+                pending = [line]
+            else:
+                prose_lines.append(line)
+            continue
+
+        pending.append(line)
+        stripped = line.lstrip(" ")
+        if (
+            len(line) - len(stripped) <= 3
+            and stripped.startswith(fence_char * fence_len)
+            and stripped.rstrip("\r\n").strip() == fence_char * (len(stripped.rstrip("\r\n").rstrip()))
+        ):
+            exempt_lines.extend(pending)
+            pending = []
+            fence_char, fence_len = "", 0
+
+    if pending:
+        # Unclosed fence: do not grant the rest of the message a free pass.
+        prose_lines.extend(pending)
+    return prose_lines, exempt_lines
+
+
 def scan_time_claims(text: str, counters: dict[str, int]) -> tuple[int, int]:
     """Return (blocked_matches, exempted_matches) while tracking fenced-block dodges."""
-    exempted = sum(len(CLOCK_TIME_RE.findall(block)) for block in FENCED_BLOCK_RE.findall(text))
+    prose_lines, exempt_lines = _split_fenced_and_prose(text)
+    exempted = sum(len(CLOCK_TIME_RE.findall(line)) for line in exempt_lines)
     if exempted:
         counters["exempted:fenced-code-time"] = counters.get("exempted:fenced-code-time", 0) + exempted
-    prose = FENCED_BLOCK_RE.sub("", text)
-    blocked = len(CLOCK_TIME_RE.findall(prose))
+    blocked = sum(len(CLOCK_TIME_RE.findall(line)) for line in prose_lines)
     if blocked:
         counters["blocked:unverified-time"] = counters.get("blocked:unverified-time", 0) + blocked
     return blocked, exempted
@@ -137,6 +173,18 @@ def main() -> None:
         counters,
     )
     assert (blocked, exempted) == (0, 1)
+
+    unclosed_blocked, unclosed_exempted = scan_time_claims(
+        "Oops unclosed:\n```text\nDeploy finished at 9:45 AM PST\n",
+        counters,
+    )
+    assert (unclosed_blocked, unclosed_exempted) == (1, 0)
+
+    nested_blocked, nested_exempted = scan_time_claims(
+        "````md\n```\nDeploy finished at 9:50 AM PST\n```\n````\n",
+        counters,
+    )
+    assert (nested_blocked, nested_exempted) == (0, 1)
 
     print("All assertions passed.")
     print("Notices on SSH rewrite:", r_ssh.notices)
