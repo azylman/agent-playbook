@@ -31,7 +31,7 @@ FENCE_OPEN_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 BLOCKQUOTE_RE = re.compile(r"^ {0,3}>")
 CLOCK_TIME_RE = re.compile(r"\b\d{1,2}:\d{2}\s*(?:AM|PM|UTC|PST|PDT)\b")
 
-_COMMAND_SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "\n"}
+_SEPARATOR_CHARS = frozenset(";&|()\n")
 _WRAPPER_COMMANDS = {"sudo", "env", "command", "exec", "nohup"}
 _WRAPPER_VALUE_FLAGS = {"-u", "-g", "-C", "-D", "-p", "-h", "-r", "-t"}
 _TIMEOUT_VALUE_FLAGS = {"-k", "--kill-after", "-s", "--signal"}
@@ -79,7 +79,7 @@ def _split_command_segments(cmd: str) -> list[list[str]]:
     segments: list[list[str]] = []
     current: list[str] = []
     for tok in tokens:
-        if tok in _COMMAND_SEPARATORS:
+        if tok and set(tok) <= _SEPARATOR_CHARS:
             if current:
                 segments.append(current)
                 current = []
@@ -350,6 +350,9 @@ def main() -> None:
         "FOO=1 timeout 60 ssh h x",
         "(timeout 60 ssh h x)",
         "echo ok\ntimeout 60 ssh h x",
+        "echo ok\n\ntimeout 60 ssh h x",
+        "(cd x);timeout 60 ssh h x",
+        "cd x &&\ntimeout 60 ssh h x",
     ]
     for cmd in kill_commands:
         r_kill = evaluate_command({"CommandLine": cmd}, counters)

@@ -112,6 +112,10 @@ Known scope limits of the sample recipe:
 - Shell command scanning uses `shlex` tokenization; heredocs and malformed
   unclosed-quote input fall back to line splitting rather than a full POSIX
   AST.
+- `timeout` after `then`, `{`, or `time`, `timeout` inside `bash -c "..."`,
+  and attached short flags like `-m"..."` (no space) are not yet matched.
+- Deliberate deny: `-m "$(cat msg.txt)"` is refused even though it is safe;
+  prefer `git commit -F msg.txt` instead of command substitution in prose flags.
 - Inline-code exemptions match single-line backtick runs; multi-line inline
   code spans stay in prose.
 
